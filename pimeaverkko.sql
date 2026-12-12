@@ -37,48 +37,6 @@ CREATE TABLE IF NOT EXISTS `groups` (
   KEY `FK_User_id` (`user_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Herättimet `groups`
---
-DROP TRIGGER IF EXISTS `decrement_user_group_count`;
-DELIMITER $$
-CREATE TRIGGER `decrement_user_group_count` AFTER DELETE ON `groups` FOR EACH ROW BEGIN
-  UPDATE `user`
-  SET groups_created = GREATEST(groups_created - 1, 0)
-  WHERE id = OLD.user_id;
-END
-$$
-DELIMITER ;
-DROP TRIGGER IF EXISTS `increment_user_group_count`;
-DELIMITER $$
-CREATE TRIGGER `increment_user_group_count` AFTER INSERT ON `groups` FOR EACH ROW BEGIN
-  UPDATE `user`
-  SET groups_created = groups_created + 1
-  WHERE id = NEW.user_id;
-END
-$$
-DELIMITER ;
-DROP TRIGGER IF EXISTS `limit_user_groups`;
-DELIMITER $$
-CREATE TRIGGER `limit_user_groups` BEFORE INSERT ON `groups` FOR EACH ROW BEGIN
-  DECLARE group_count INT;
-  DECLARE group_limit INT;
-
-  SELECT max_groups INTO group_limit
-  FROM `user`
-  WHERE id = NEW.user_id;
-
-  SELECT COUNT(*) INTO group_count
-  FROM `groups`
-  WHERE user_id = NEW.user_id;
-
-  IF group_count >= group_limit THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Kayttajan ryhmien enimmäismaara on saavutettu';
-  END IF;
-END
-$$
-DELIMITER ;
 
 -- --------------------------------------------------------
 
@@ -117,31 +75,6 @@ CREATE TABLE IF NOT EXISTS `user` (
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
-
---
--- Näkymän vararakenne `user_group_stats`
--- (See below for the actual view)
---
-DROP VIEW IF EXISTS `user_group_stats`;
-CREATE TABLE IF NOT EXISTS `user_group_stats` (
-`user_id` int
-,`name` varchar(128)
-,`email` varchar(128)
-,`groups_created` int
-,`max_groups` int
-,`groups_in_groups_table` bigint
-);
-
--- --------------------------------------------------------
-
---
--- Näkymän rakenne `user_group_stats`
---
-DROP TABLE IF EXISTS `user_group_stats`;
-
-DROP VIEW IF EXISTS `user_group_stats`;
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `user_group_stats`  AS SELECT `u`.`id` AS `user_id`, `u`.`name` AS `name`, `u`.`email` AS `email`, `u`.`groups_created` AS `groups_created`, `u`.`max_groups` AS `max_groups`, count(`g`.`id`) AS `groups_in_groups_table` FROM (`user` `u` left join `groups` `g` on((`g`.`user_id` = `u`.`id`))) GROUP BY `u`.`id`, `u`.`name`, `u`.`email`, `u`.`groups_created`, `u`.`max_groups` ;
 
 --
 -- Rajoitteet vedostauluille

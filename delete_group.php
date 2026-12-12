@@ -56,9 +56,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     mysqli_stmt_close($group_stmt);
 
     if ($posts_deleted && $group_deleted) {
-        mysqli_commit($conn);
-        header('Location: index.php?deleted=1');
-        exit;
+        $count_stmt = mysqli_prepare(
+            $conn,
+            'UPDATE `user` SET groups_created = GREATEST(groups_created - 1, 0) WHERE id = ?'
+        );
+        mysqli_stmt_bind_param($count_stmt, 'i', $user_id);
+        $count_updated = mysqli_stmt_execute($count_stmt);
+        mysqli_stmt_close($count_stmt);
+
+        if ($count_updated) {
+            mysqli_commit($conn);
+            header('Location: index.php?deleted=1');
+            exit;
+        }
     }
 
     mysqli_rollback($conn);

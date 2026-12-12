@@ -41,15 +41,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		);
 		mysqli_stmt_bind_param($stmt, 'iss', $user_id, $name, $description);
 
-		if (mysqli_stmt_execute($stmt)) {
-			mysqli_stmt_close($stmt);
+		mysqli_begin_transaction($conn);
+
+		$group_added = mysqli_stmt_execute($stmt);
+		mysqli_stmt_close($stmt);
+
+		$count_stmt = mysqli_prepare(
+			$conn,
+			'UPDATE `user` SET groups_created = groups_created + 1 WHERE id = ?'
+		);
+		mysqli_stmt_bind_param($count_stmt, 'i', $user_id);
+		$count_updated = $group_added && mysqli_stmt_execute($count_stmt);
+		mysqli_stmt_close($count_stmt);
+
+		if ($count_updated) {
+			mysqli_commit($conn);
 			header('Location: index.php?created=1');
 			exit;
-		} else {
+		}
+
+		mysqli_rollback($conn);
+		if (!$message) {
 			$message = 'Ryhmän lisääminen epäonnistui.';
 			$message_class = 'Epaonnstui_message';
 		}
-		mysqli_stmt_close($stmt);
 	}
 }
 
