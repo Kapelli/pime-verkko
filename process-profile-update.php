@@ -24,8 +24,8 @@ if ($name === '') {
 }
 
 // Varmistetaan nimen vähimmäispituus.
-if (mb_strlen($name) < 8) {
-    redirect_with_message('Nimen pitää olla vähintään 8 merkkiä pitkä.');
+if (mb_strlen($name) < 3) {
+    redirect_with_message('Nimen pitää olla vähintään 3 merkkiä pitkä.');
 }
 
 // Sallitaan kirjaimet, numerot, välilyönnit sekä some-nimissä yleiset . _ ja - merkit.

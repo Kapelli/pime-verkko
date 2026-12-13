@@ -1,51 +1,11 @@
 <!DOCTYPE html>
-<!-- Rekisteröitymissivu ja sen asiakaspuolen validointi. -->
 <html lang="fi">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="0; url=signup.php">
     <title>Rekisteröidy | Pimeäverkko</title>
-    <link rel="icon" type="image/png" href="images/favicon.png">
-    <link rel="stylesheet" href="style.css">
-<script src="https://unpkg.com/just-validate@latest/dist/just-validate.production.min.js" defer></script>
-    <!-- defer suorittaa validointikoodin vasta HTML:n latauduttua. -->
-    <script src="js/validation-profile-edit.js" defer></script>
 </head>
-
-<body class="auth-page">
-<main class="auth-card">
-    <h1>Rekisteröidy</h1>
-
-    <!-- Palvelin käsittelee lomakkeen process-signup.php-tiedostossa. -->
-    <form action="process-signup.php" method="post" id="signup">
-        <div>
-            <label for="name">Nimi</label>
-            <input type="text" id="name" name="name">
-        </div>
-
-        <div>
-            <label for="email">Sähköposti</label>
-            <input type="email" id="email" name="email">
-        </div>
-
-        <div>
-            <label for="password">Salasana</label>
-            <input type="password" id="password" name="password">
-        </div>
-
-        <div>
-            <label for="password_confirmation">Salasana uudelleen</label>
-            <input type="password" id="password_confirmation" name="password_confirmation">
-        </div>
-
-        <button type="submit">Luo käyttäjä</button>
-    </form>
-
-    <div class="auth-links">
-        <a href="login.php" class="secondary-action">Kirjaudu sisään</a>
-    </div>
-    </main>
+<body>
+    <a href="signup.php">Jatka rekisteröintiin</a>
 </body>
-
 </html>

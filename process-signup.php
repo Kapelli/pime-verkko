@@ -1,83 +1,97 @@
 <?php
+session_start();
 
-// Siistitään nimi ennen tarkistuksia ja tallennusta.
-$name = trim($_POST["name"] ?? '');
-$email = trim($_POST["email"] ?? '');
+$is_json_request = (
+    strcasecmp($_SERVER["HTTP_ACCEPT"] ?? "", "application/json") === 0
+    || isset($_SERVER["HTTP_X_REQUESTED_WITH"])
+);
 
-// Tarkistetaan, että käyttäjä antoi nimen.
-if ($name === '') {
-    die("Name is required");
+$respond = function (bool $success, string $error = "") use ($is_json_request) {
+    if ($is_json_request) {
+        header("Content-Type: application/json");
+        http_response_code($success ? 200 : 422);
+        echo json_encode($success ? ["success" => true] : ["success" => false, "error" => $error]);
+        exit;
+    }
+
+    if ($success) {
+        header("Location: signup-success.html");
+        exit;
+    }
+
+    $_SESSION["signup_errors"] = [$error];
+    header("Location: signup.php");
+    exit;
+};
+
+$name = trim($_POST["name"] ?? "");
+$email = trim($_POST["email"] ?? "");
+$password = $_POST["password"] ?? "";
+$password_confirmation = $_POST["password_confirmation"] ?? "";
+
+$_SESSION["signup_old"] = ["name" => $name, "email" => $email];
+
+$errors = [];
+
+if ($name === "") {
+    $errors[] = "Nimi on pakollinen";
+} elseif (mb_strlen($name) < 3) {
+    $errors[] = "Nimen pitää olla vähintään 3 merkkiä pitkä";
+} elseif (mb_strlen($name) > 20) {
+    $errors[] = "Nimi voi olla enintään 20 merkkiä pitkä";
+} elseif (!preg_match('/\A[\p{L}\p{N}._ -]+\z/u', $name)) {
+    $errors[] = "Nimessä on kiellettyjä merkkejä";
 }
 
-// Varmistetaan nimen vähimmäispituus.
-if (mb_strlen($name) < 8) {
-    die("Name must be at least 8 characters");
+if ($email === "" || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $errors[] = "Anna kelvollinen sähköpostiosoite";
 }
 
-// Sallitaan kirjaimet, numerot, välilyönnit sekä some-nimissä yleiset . _ ja - merkit.
-if (!preg_match('/\A[\p{L}\p{N}._ -]+\z/u', $name)) {
-    die("Nimi sisältää kiellettyjä merkkejä");
+if (strlen($password) < 8) {
+    $errors[] = "Salasanan pitää olla vähintään 8 merkkiä pitkä";
+} elseif (!preg_match("/[a-z]/i", $password)) {
+    $errors[] = "Salasanassa pitää olla vähintään yksi kirjain";
+} elseif (!preg_match("/[0-9]/", $password)) {
+    $errors[] = "Salasanassa pitää olla vähintään yksi numero";
 }
 
-// Varmistetaan nimen enimmäispituus.
-if (mb_strlen($name) > 20) {
-    die("Name must be at most 20 characters");
+if ($password !== $password_confirmation) {
+    $errors[] = "Salasanat eivät täsmää";
 }
 
-// Tarkistetaan sähköpostiosoitteen pituus ja muoto.
-if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    die("Anna kelvollinen sähköpostiosoite");
+if ($errors) {
+    if (!$is_json_request) {
+        $_SESSION["signup_errors"] = $errors;
+        unset($_SESSION["signup_old"]["password"]);
+        header("Location: signup.php");
+        exit;
+    }
+
+    header("Content-Type: application/json");
+    http_response_code(422);
+    echo json_encode(["success" => false, "error" => implode(" ", $errors)]);
+    exit;
 }
 
-// Varmistetaan salasanan vähimmäispituus.
-if (strlen($_POST["password"]) < 8) {
-    die("Password must be at least 8 characters");
-}
-
-// Salasanassa pitää olla vähintään yksi kirjain ja yksi numero.
-if ( ! preg_match("/[a-z]/i", $_POST["password"])) {
-    die("Password must contain at least one letter");
-}
-
-if ( ! preg_match("/[0-9]/", $_POST["password"])) {
-    die("Password must contain at least one number");
-}
-
-// Varmistetaan, että salasanat vastaavat toisiaan.
-if ($_POST["password"] !== $_POST["password_confirmation"]) {
-    die("Passwords must match");
-}
-
-// Tallennetaan tietokantaan salasanaa varten yksisuuntainen tiiviste.
-$password_hash = password_hash($_POST["password"], PASSWORD_DEFAULT);
-
-// Avataan tietokantayhteys ja valmistellaan käyttäjän lisäys.
+$password_hash = password_hash($password, PASSWORD_DEFAULT);
 $mysqli = require __DIR__ . "/database.php";
 
-$sql = "INSERT INTO user (name, email, password_hash)
-        VALUES (?, ?, ?)";
-        
+$sql = "INSERT INTO user (name, email, password_hash) VALUES (?, ?, ?)";
 $stmt = $mysqli->stmt_init();
 
-if ( ! $stmt->prepare($sql)) {
-    die("SQL error: " . $mysqli->error);
+if (!$stmt->prepare($sql)) {
+    $respond(false, "Rekisteröityminen epäonnistui. Yritä uudelleen.");
 }
 
-$stmt->bind_param("sss",
-                  $name,
-                  $email,
-                  $password_hash);
-                  
+$stmt->bind_param("sss", $name, $email, $password_hash);
+
 if ($stmt->execute()) {
-    // Ohjataan käyttäjä onnistumisesta kertovalle sivulle.
-    header("Location: signup-success.html");
-    exit;
-    
-} else {
-    // Erotellaan varattu sähköpostiosoite muista tietokantavirheistä.
-    if ($mysqli->errno === 1062) {
-        die("email already taken");
-    } else {
-        die($mysqli->error . " " . $mysqli->errno);
-    }
-} 
+    unset($_SESSION["signup_old"], $_SESSION["signup_errors"]);
+    $respond(true);
+}
+
+if ($mysqli->errno === 1062) {
+    $respond(false, "Nimi tai sähköpostiosoite on jo käytössä.");
+}
+
+$respond(false, "Rekisteröityminen epäonnistui. Yritä uudelleen.");

@@ -6,8 +6,8 @@ validation
             rule: "required"
         },
         {
-            validator: (value) => value.trim().length >= 8,
-            errorMessage: "Nimen pitää olla vähintään 8 merkkiä pitkä"
+            validator: (value) => value.trim().length >= 3,
+            errorMessage: "Nimen pitää olla vähintään 3 merkkiä pitkä"
         },
         {
             validator: (value) => value.trim().length <= 20,
@@ -18,14 +18,11 @@ validation
             errorMessage: "Nimessä saa käyttää vain kirjaimia, numeroita, välilyöntejä sekä merkkejä . _ -"
         },
         {
-            validator: (value) => () => {
-                return fetch("validate-username.php?name=" + encodeURIComponent(value))
-                    .then(function (response) {
-                        return response.json();
-                    })
-                    .then(function (json) {
-                        return json.available;
-                    });
+            validator: async (value) => {
+                const response = await fetch("validate-username.php?name=" + encodeURIComponent(value));
+                if (!response.ok) return false;
+                const json = await response.json();
+                return json.available;
             },
             errorMessage: "Nimi on jo käytössä"
         }
@@ -38,14 +35,11 @@ validation
             rule: "email"
         },
         {
-            validator: (value) => () => {
-                return fetch("validate-email.php?email=" + encodeURIComponent(value))
-                    .then(function (response) {
-                        return response.json();
-                    })
-                    .then(function (json) {
-                        return json.available;
-                    });
+            validator: async (value) => {
+                const response = await fetch("validate-email.php?email=" + encodeURIComponent(value));
+                if (!response.ok) return false;
+                const json = await response.json();
+                return json.available;
             },
             errorMessage: "Sähköpostiosoite on jo käytössä"
         }
@@ -55,10 +49,22 @@ validation
             rule: "required"
         },
         {
-            rule: "password"
+            validator: (value) => value.length >= 8,
+            errorMessage: "Salasanan pitää olla vähintään 8 merkkiä pitkä"
+        },
+        {
+            validator: (value) => /[a-z]/i.test(value),
+            errorMessage: "Salasanassa pitää olla vähintään yksi kirjain"
+        },
+        {
+            validator: (value) => /[0-9]/.test(value),
+            errorMessage: "Salasanassa pitää olla vähintään yksi numero"
         }
     ])
     .addField("#password_confirmation", [
+        {
+            rule: "required"
+        },
         {
             validator: (value, fields) => {
                 return value === fields["#password"].elem.value;
@@ -66,8 +72,36 @@ validation
             errorMessage: "Salasanat eivät täsmää"
         }
     ])
-    .onSuccess((event) => {
-        document.getElementById("signup").submit();
+    .onSuccess(async (event) => {
+        event.preventDefault();
+
+        const form = event.target;
+        const submitButton = form.querySelector('button[type="submit"]');
+        const errorBox = document.getElementById("signup-server-error");
+        submitButton.disabled = true;
+        errorBox.textContent = "";
+
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: { "Accept": "application/json" }
+            });
+            const result = await response.json();
+
+            if (response.ok && result.success) {
+                window.location.assign("signup-success.html");
+                return;
+            }
+
+            errorBox.className = "auth-server-error";
+            errorBox.textContent = result.error || "Rekisteröityminen epäonnistui.";
+        } catch (error) {
+            errorBox.className = "auth-server-error";
+            errorBox.textContent = "Rekisteröityminen epäonnistui. Yritä uudelleen.";
+        } finally {
+            submitButton.disabled = false;
+        }
     });
 
 

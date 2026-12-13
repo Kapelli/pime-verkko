@@ -65,7 +65,7 @@ $latest_posts = mysqli_query(
             </div>
             <div class="account-links">
                 <a class="account-link" href="login.php">Kirjaudu sisään</a>
-                <a class="account-link account-link-secondary" href="signup.html">Luo tili</a>
+                <a class="account-link account-link-secondary" href="signup.php">Luo tili</a>
             </div>
         <?php endif; ?>
     </div>
