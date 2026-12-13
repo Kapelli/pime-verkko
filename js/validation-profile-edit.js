@@ -6,8 +6,8 @@ validation
             rule: "required"
         },
         {
-            validator: (value) => value.trim().length >= 8,
-            errorMessage: "Nimen pitää olla vähintään 8 merkkiä pitkä"
+            validator: (value) => value.trim().length >= 3,
+            errorMessage: "Nimen pitää olla vähintään 3 merkkiä pitkä"
         },
         {
             validator: (value) => value.trim().length <= 20,

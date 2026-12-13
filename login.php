@@ -67,7 +67,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </form>
 
     <div class="auth-links">
-        <a href="signup.html" class="secondary-action">Luo käyttäjä</a>
+        <a href="signup.php" class="secondary-action">Luo käyttäjä</a>
     </div>
     </main>
 </body>
